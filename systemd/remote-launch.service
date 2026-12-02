@@ -17,9 +17,18 @@
 #
 # The executable path must be literal - systemd does not expand $VARS in
 # ExecStart itself, only in its arguments.
+#
+# graphical-session.target ordering: launched apps are GUI programs and need
+# DISPLAY/WAYLAND_DISPLAY/XAUTHORITY from the desktop session environment.
+# Starting at default.target (before the desktop publishes those variables)
+# makes every spawn run headless and exit immediately (java.awt.HeadlessException
+# for Java/Compose apps such as Nuvio). WantedBy=graphical-session.target plus
+# After= starts the launcher once the session environment is ready; PartOf=
+# stops it when the session ends so the next login restarts it fresh.
 [Unit]
 Description=Fire remote button -> app launcher (config/button_launch.yaml)
-After=bluetooth.target
+After=bluetooth.target graphical-session.target
+PartOf=graphical-session.target
 
 [Service]
 Type=simple
@@ -29,4 +38,4 @@ Restart=on-failure
 RestartSec=5
 
 [Install]
-WantedBy=default.target
+WantedBy=graphical-session.target
